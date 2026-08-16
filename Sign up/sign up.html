@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="sign up.css">
+</head>
+
+<body>
+    <form onsubmit="signUp(); return false;">
+        <h1 class="brand_name"><a href="/index.html">
+                Fs-Chat
+            </a></h1>
+        <h5>Sign up with different options</h5>
+        <input type="email" placeholder="Enter your email" id="email" required>
+        <input type="password" placeholder="Enter your password" id="password" required>
+        <button type="submit">Sign up</button>
+        <p class="divider">-------------OR--------------</p>
+        <button type="button" onclick="signGoogle()">Sign up with Google</button>
+        <button type="button" onclick="signGithub()">Sign up with Github</button>
+        <button type="button">Sign in with X</button>
+        <p class="login-link">Already have an account? <a href="../Login/login.html">Login here</a></p>
+
+    </form>
+</body>
+<script type="module">
+    // Import the functions you need from the SDKs you need
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, sendEmailVerification, GithubAuthProvider, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
+
+    // Your web app's Firebase configuration
+    const firebaseConfig = {
+        apiKey: "AIzaSyBSJG5z3tg1UsTXG6A5Zjc5FiFM0KtiHr8",
+        authDomain: "fs-chat-app-4be2f.firebaseapp.com",
+        projectId: "fs-chat-app-4be2f",
+        storageBucket: "fs-chat-app-4be2f.firebasestorage.app",
+        messagingSenderId: "529177902047",
+        appId: "1:529177902047:web:a1d235decb1e281e87626a"
+    };
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const googleProvider = new GoogleAuthProvider()
+    const githubProvider = new GithubAuthProvider()
+
+    const signGoogle = () => {
+        signInWithPopup(auth, googleProvider)
+            .then((result) => {
+                const user = result.user;
+                console.log(user);
+                alert('Creating User...');
+                window.location.href = "/Dashboard/dashboard.html";
+            }).catch((error) => {
+                // Handle Errors here.
+                const errorCode = error.code;
+                const errorMessage = error.message;
+                // The email of the user's account used.
+                const email = error.customData.email;
+                // The AuthCredential type that was used.
+                const credential = GoogleAuthProvider.credentialFromError(error);
+                // ...
+                console.log(errorCode);
+                console.log(errorMessage);
+                // console.log(email);
+                console.log(credential);
+            });
+    }
+    window.signGoogle = signGoogle
+
+
+    const signGithub = () => {
+        signInWithPopup(auth, githubProvider)
+            .then((result) => {
+                const user = result.user;
+                console.log(user);
+                alert('Creating User...');
+                window.location.href = "/Dashboard/dashboard.html";
+            }).catch((error) => {
+                if (error.code === "auth/account-exists-with-different-credential") {
+                    alert("This email is already registered with Google. Please sign in with Google instead.");
+                } else {
+                    alert(error.message);
+                }
+
+                console.log(error.code);
+                console.log(error.message);
+            });
+    }
+    window.signGithub = signGithub
+
+
+    const signUp = () => {
+        // event.preventDefault();
+        const emailSign = document.getElementById('email').value
+        const passwordSign = document.getElementById('password').value
+        // console.log("Email:", emailSign);
+        // console.log("Password:", passwordSign);
+        createUserWithEmailAndPassword(auth, emailSign, passwordSign)
+            .then((userCredential) => {
+                const user = userCredential.user;
+                alert("Account created successfully!");
+
+                sendEmailVerification(user);
+
+                window.location.href = "../Login/login.html";
+
+            }).catch((error) => {
+                if (error.code === "auth/email-already-in-use") {
+                    alert("This email already has an account. Please login.");
+                } else if (error.code === "auth/weak-password") {
+                    alert("Password should be at least 6 characters.");
+                } else if (error.code === "auth/invalid-email") {
+                    alert("Please enter a valid email address.");
+                } else {
+                    alert(error.message);
+                }
+
+                console.log(error.code);
+                console.log(error.message);
+            });
+    }
+
+    window.signUp = signUp
+
+</script>
+
+</html>

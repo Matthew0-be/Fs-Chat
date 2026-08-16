@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FS Chat Dashboard</title>
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+
+<body>
+
+    <div class="sidenav1">
+
+        <nav class="mainnav">
+            <h1><a href="/index.html">Fs-Chat</a></h1>
+
+            <div class="menu-wrapper">
+                <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+
+                <ul class="menu-items">
+                    <li>Day mode</li>
+                    <li>New Group</li>
+                    <li>Saved Messages</li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- PROFILE PANEL -->
+        <div class="profile-panel">
+
+            <!-- ========================= -->
+            <!-- PROFILE VIEW -->
+            <!-- ========================= -->
+
+            <div id="profileView">
+
+                <img id="profileImage" class="profile-large-image" alt="Profile">
+
+                <h2 id="profileName"></h2>
+
+                <p id="profileEmail"></p>
+
+                <p id="profileDepartment"></p>
+
+                <p id="profileLevel"></p>
+
+                <p id="profileBio"></p>
+
+                <button id="editBtn">
+                    Edit Profile
+                </button>
+
+                <button id="logoutBtn">
+                    Logout
+                </button>
+
+            </div>
+
+            <!-- ========================= -->
+            <!-- EDIT PROFILE -->
+            <!-- ========================= -->
+
+            <div class="edit-profile" id="editProfile">
+
+                <h2>Edit Profile</h2>
+
+                <input type="text" id="editName" placeholder="Full Name">
+
+                <input type="text" id="editDepartment" placeholder="Department">
+
+                <input type="text" id="editLevel" placeholder="Level">
+
+                <textarea id="editBio" placeholder="Tell others about yourself"></textarea>
+
+                <input type="file" id="editPhoto">
+
+                <button id="saveProfile">
+                    Save
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- SMALL SIDEBAR -->
+    <div class="sidenav_overlap">
+
+        <img id="profilePhoto" class="profile-avatar" alt="Profile Photo">
+
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main">
+        <div class="users-container">
+
+            <h2>Food Science Students</h2>
+
+            <div id="usersList">
+
+                <!-- Users will appear here -->
+
+            </div>
+
+        </div>
+
+
+    </div>
+
+
+    <script type="module">
+
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
+
+        import {
+            getAuth,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
+
+        import {
+            getFirestore,
+            doc,
+            setDoc,
+            getDoc,
+            updateDoc,
+            serverTimestamp,
+            collection,
+            getDocs
+        } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+
+
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBSJG5z3tg1UsTXG6A5Zjc5FiFM0KtiHr8",
+            authDomain: "fs-chat-app-4be2f.firebaseapp.com",
+            projectId: "fs-chat-app-4be2f",
+            storageBucket: "fs-chat-app-4be2f.firebasestorage.app",
+            messagingSenderId: "529177902047",
+            appId: "1:529177902047:web:a1d235decb1e281e87626a"
+        };
+
+
+
+        const app = initializeApp(firebaseConfig);
+
+        const auth = getAuth(app);
+
+        const db = getFirestore(app);
+
+
+
+        let userRef;
+
+
+
+        // PROFILE ELEMENTS
+
+        const profilePhoto = document.getElementById("profilePhoto");
+
+        const profilePanel = document.querySelector(".profile-panel");
+
+        const profileView = document.getElementById("profileView");
+
+        const editProfile = document.getElementById("editProfile");
+
+        const editBtn = document.getElementById("editBtn");
+
+        const saveProfile = document.getElementById("saveProfile");
+
+
+
+        // PROFILE TEXT
+
+        const profileImage = document.getElementById("profileImage");
+
+        const profileName = document.getElementById("profileName");
+
+        const profileEmail = document.getElementById("profileEmail");
+
+        const profileDepartment = document.getElementById("profileDepartment");
+
+        const profileLevel = document.getElementById("profileLevel");
+
+        const profileBio = document.getElementById("profileBio");
+
+
+
+        // EDIT INPUTS
+
+        const editName = document.getElementById("editName");
+
+        const editDepartment = document.getElementById("editDepartment");
+
+        const editLevel = document.getElementById("editLevel");
+
+        const editBio = document.getElementById("editBio");
+
+
+
+
+
+        onAuthStateChanged(auth, async (user) => {
+
+
+            if (user) {
+
+
+                userRef = doc(db, "users", user.uid);
+
+
+                const userSnap = await getDoc(userRef);
+
+
+
+                if (!userSnap.exists()) {
+
+
+                    await setDoc(userRef, {
+
+                        name: user.displayName || "No Name",
+
+                        email: user.email,
+
+                        photo: user.photoURL || "",
+
+                        department: "",
+
+                        level: "",
+
+                        bio: "",
+
+                        createdAt: serverTimestamp(),
+
+                        updatedAt: serverTimestamp()
+
+                    });
+
+
+
+                    displayProfile({
+
+                        name: user.displayName,
+
+                        email: user.email,
+
+                        photo: user.photoURL
+
+                    });
+
+
+
+                } else {
+
+
+                    const data = userSnap.data();
+
+                    displayProfile(data);
+
+
+                }
+
+
+            } else {
+
+
+                window.location.href = "/signup/signup.html";
+
+
+            }
+
+
+
+        });
+
+
+
+
+
+        function displayProfile(data) {
+
+
+            profilePhoto.src = data.photo || "default-avatar.png";
+
+            profileImage.src = data.photo || "default-avatar.png";
+
+
+            profileName.textContent = data.name || "No Name";
+
+            profileEmail.textContent = data.email || "";
+
+
+            profileDepartment.textContent =
+                data.department ? "Department: " + data.department : "";
+
+
+            profileLevel.textContent =
+                data.level ? "Level: " + data.level : "";
+
+
+            profileBio.textContent =
+                data.bio ? "Bio: " + data.bio : "";
+
+
+
+            // Put current data inside form
+
+            editName.value = data.name || "";
+
+            editDepartment.value = data.department || "";
+
+            editLevel.value = data.level || "";
+
+            editBio.value = data.bio || "";
+
+
+        }
+
+
+
+
+
+
+        // OPEN PROFILE PANEL
+
+        profilePhoto.onclick = () => {
+
+            profilePanel.style.display = "block";
+
+        };
+
+
+
+
+
+
+        // OPEN EDIT FORM
+
+        editBtn.onclick = () => {
+
+
+            profileView.style.display = "none";
+
+            editProfile.style.display = "block";
+
+
+        };
+
+
+
+
+
+
+
+        // SAVE PROFILE
+
+        saveProfile.onclick = async () => {
+
+            let photoURL = profileImage.src;
+
+
+            if (editPhoto.files[0]) {
+
+                const imageFile = editPhoto.files[0];
+
+
+                const imageRef = ref(
+                    storage,
+                    `profileImages/${auth.currentUser.uid}`
+                );
+
+
+                await uploadBytes(imageRef, imageFile);
+
+
+                photoURL = await getDownloadURL(imageRef);
+
+            }
+
+
+
+            await updateDoc(userRef, {
+
+                name: editName.value,
+
+                department: editDepartment.value,
+
+                level: editLevel.value,
+
+                bio: editBio.value,
+
+                photo: photoURL,
+
+                updatedAt: serverTimestamp()
+
+            });
+
+
+
+            displayProfile({
+
+                name: editName.value,
+
+                email: auth.currentUser.email,
+
+                photo: photoURL,
+
+                department: editDepartment.value,
+
+                level: editLevel.value,
+
+                bio: editBio.value
+
+            });
+
+
+
+            editProfile.style.display = "none";
+
+            profileView.style.display = "block";
+
+
+        };
+
+
+        async function loadUsers() {
+
+            const usersList = document.getElementById("usersList");
+
+
+            const usersSnapshot = await getDocs(
+                collection(db, "users")
+            );
+
+
+            usersSnapshot.forEach((userDoc) => {
+
+
+                const user = userDoc.data();
+
+
+                const userCard = document.createElement("div");
+
+
+                userCard.className = "user-card";
+
+
+                userCard.innerHTML = `
+
+            <img src="${user.photo || 'default-avatar.png'}">
+
+            <div>
+                <h3>${user.displayname}</h3>
+
+            </div>
+
+        `;
+
+
+                usersList.appendChild(userCard);
+
+
+            });
+
+        }
+
+        loadUsers();
+
+
+
+
+
+
+
+
+        // MENU
+
+        const menuToggle = document.querySelector(".menu-toggle");
+
+        const menuItems = document.querySelector(".menu-items");
+
+
+
+        menuToggle.onclick = (e) => {
+
+
+            e.stopPropagation();
+
+
+            const isOpen =
+                menuItems.classList.toggle("show");
+
+
+            menuToggle.setAttribute(
+                "aria-expanded",
+                isOpen
+            );
+
+
+        };
+
+
+
+        document.onclick = () => {
+
+
+            menuItems.classList.remove("show");
+
+
+            menuToggle.setAttribute(
+                "aria-expanded",
+                "false"
+            );
+
+
+        };
+
+
+
+    </script>
+</body>
+
+</html>
